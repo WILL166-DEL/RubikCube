@@ -2,7 +2,6 @@ package com.rubikcube.arena;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,7 +32,7 @@ public final class ArenaBuilder {
 		radius = config.arenaRadius;
 		// Keeps the arena inside the world in every dimension.
 		center = new BlockPos(config.arenaX,
-				Mth.clamp(config.arenaY, level.getMinY() + 2, level.getMaxY() - HEIGHT - 1), config.arenaZ);
+				Math.clamp(config.arenaY, level.getMinY() + 2, level.getMaxY() - HEIGHT - 1), config.arenaZ);
 	}
 
 	public void startBuilding() {
