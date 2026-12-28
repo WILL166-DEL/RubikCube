@@ -49,7 +49,7 @@ public class RubikGameTest {
 	private void check(int delay, String name, BooleanSupplier test) {
 		at(delay, name, () -> {
 			boolean ok = test.getAsBoolean();
-			if (!ok) failures.add(name);
+			if (!ok) { failures.add(name); dump(name); }
 			RubikCubeMod.LOGGER.info("RCTEST {} {}", ok ? "PASS" : "FAIL", name);
 		});
 	}
@@ -64,6 +64,12 @@ public class RubikGameTest {
 		server.getPlayerList().placeNewPlayer(c, q, cookie);
 		q.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
 		return q;
+	}
+
+	private void dump(String when) {
+		StringBuilder b = new StringBuilder("RCTEST STATE " + when + " " + phase() + " alive=" + CubeGame.get().data().alive().size());
+		for (ServerPlayer q : p) b.append(" | ").append(q.getScoreboardName()).append(' ').append(q.gameMode.getGameModeForPlayer()).append(" alive=").append(q.isAlive()).append(" removed=").append(q.isRemoved()).append(" inList=").append(server.getPlayerList().getPlayers().contains(q)).append(" fighter=").append(CubeGame.get().data().isAlive(q.getUUID())).append(" pos=").append(q.position()).append(" hp=").append(q.getHealth());
+		RubikCubeMod.LOGGER.info(b.toString());
 	}
 
 	private void home() {
