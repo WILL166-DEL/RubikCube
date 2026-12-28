@@ -72,6 +72,17 @@ public class RubikGameTest {
 		RubikCubeMod.LOGGER.info(b.toString());
 	}
 
+	private void respawn(int i) {
+		var c = p[i].connection;
+		c.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+		p[i] = c.player;
+	}
+
+	private void why(ServerPlayer q) {
+		var k = q.level().damageSources().genericKill();
+		RubikCubeMod.LOGGER.info("RCTEST STATE why {} loaded={} invulTo={} changing={} invul={} abil={} allow={}", q.getScoreboardName(), q.connection.hasClientLoaded(), q.isInvulnerableTo(q.level(), k), q.isChangingDimension(), q.isInvulnerable(), q.getAbilities().invulnerable, CubeGame.get().match().isSafe(q));
+	}
+
 	private void home() {
 		for (int i = 0; i < 3; i++) { p[i].snapTo(new Vec3(o.getX() - 1.5 + i * 2, o.getY(), o.getZ() + 2.5)); p[i].setHealth(20); }
 	}
@@ -178,11 +189,11 @@ public class RubikGameTest {
 		check(100, "damage counts after grace", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() < 20; });
 		at(1, "first death", () -> cmd("kill " + p[0].getUUID()));
 		check(1, "eliminated", () -> phase() == Phase.MATCH && CubeGame.get().data().alive().size() == 2);
-		at(5, "respawn", () -> p[0] = server.getPlayerList().respawn(p[0], false, Entity.RemovalReason.KILLED));
+		at(5, "respawn", () -> respawn(0));
 		check(15, "dead player spectates in the arena", () -> p[0].isSpectator() && p[0].getY() > 200 && p[0].getX() > 900);
-		at(1, "second death", () -> { loaded(); cmd("kill " + p[1].getUUID()); });
+		at(1, "second death", () -> { why(p[0]); why(p[1]); loaded(); why(p[1]); cmd("kill " + p[1].getUUID()); });
 		check(3, "winner declared", () -> phase() == Phase.VICTORY && CubeGame.get().data().isAlive(p[2].getUUID()));
-		at(5, "respawn 2", () -> p[1] = server.getPlayerList().respawn(p[1], false, Entity.RemovalReason.KILLED));
+		at(5, "respawn 2", () -> respawn(1));
 		check(100, "victory rockets do not hurt the winner", () -> p[2].getHealth() == 20);
 		check(200, "everyone is home", () -> phase() == Phase.FINISHED && Arrays.stream(p).allMatch(q -> Math.abs(q.getX() - o.getX()) < 6 && !q.isSpectator()) && p[2].gameMode.getGameModeForPlayer() == GameType.CREATIVE && !level.getGameRules().get(GameRules.PVP));
 		at(1, "reset", () -> cmd("rubikcube reset"));
