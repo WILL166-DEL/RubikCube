@@ -74,7 +74,7 @@ public class RubikGameTest {
 	private boolean is(BlockPos pos, Block b) { return level.getBlockState(pos).is(b); }
 	private BlockPos button() { return o.above(); }
 	private Phase phase() { return CubeGame.get().data().phase(); }
-	private <T extends Entity> List<T> near(Class<T> t) { return level.getEntitiesOfClass(t, new AABB(o).inflate(24)); }
+	private <T extends Entity> List<T> near(Class<T> t) { return level.getEntitiesOfClass(t, new AABB(o).inflate(24)).stream().filter(Entity::isAlive).toList(); }
 
 	private int count(Block b) {
 		int n = 0;
@@ -101,6 +101,7 @@ public class RubikGameTest {
 		q.gameMode.useItemOn(q, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(button()), Direction.UP, button(), false));
 	}
 
+	private void loaded() { for (ServerPlayer q : p) q.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket()); }
 	private void hurt(ServerPlayer q, float amount) { q.hurtServer(q.level(), q.level().damageSources().generic(), amount); }
 
 	@GameTest(maxTicks = 9000)
@@ -109,7 +110,7 @@ public class RubikGameTest {
 		o = context.absolutePos(new BlockPos(0, 40, 0));
 		for (int i = 0; i < 3; i++) p[i] = join("tester" + i);
 
-		at(1, "setup", () -> {
+		at(1, "setup", () -> { loaded();
 			cmd("difficulty normal"); cmd("gamerule pvp false");
 			level.setBlock(o, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
 			p[0].snapTo(new Vec3(o.getX() + 0.5, o.getY() + 1, o.getZ() + 0.5));
@@ -130,8 +131,8 @@ public class RubikGameTest {
 		check(100, "lucky loot reaches everyone", () -> { stacks = 0; for (ServerPlayer q : p) { int n = 0; for (int i = 0; i < 41; i++) if (!q.getInventory().getItem(i).isEmpty()) n++; if (n < 2) return false; stacks += n; } return CubeGame.get().data().spins() == 1; });
 		check(1, "gear is enchanted", () -> { for (ServerPlayer q : p) for (int i = 0; i < 41; i++) if (q.getInventory().getItem(i).isEnchanted()) return true; return false; });
 		check(60, "fireworks hurt nobody", () -> p[0].getHealth() == 20 && p[1].getHealth() == 20);
-		at(1, "unlucky", () -> { clean(); ModConfig.get().luckyChance = 0; press(p[1]); });
-		check(100, "unlucky spin runs", () -> CubeGame.get().data().spins() == 2 && phase() == Phase.READY);
+		at(1, "unlucky", () -> { clean(); cmd("effect give @a resistance 9999 4 true"); ModConfig.get().luckyChance = 0; press(p[1]); });
+		check(100, "unlucky spin runs", () ->  CubeGame.get().data().spins() == 2 && phase() == Phase.READY);
 
 		at(200, "creepers", () -> { clean(); chaos("spawnWave", "CREEPERS"); });
 		check(1, "charged creepers", () -> near(Creeper.class).size() == 3 && near(Creeper.class).stream().allMatch(c -> c.isPowered() && c.getHealth() == c.getMaxHealth()));
@@ -154,6 +155,7 @@ public class RubikGameTest {
 		at(1, "anvils", () -> { clean(); chaos("spring", "ANVILS"); });
 		check(12, "anvils fall", () -> !near(FallingBlockEntity.class).isEmpty());
 		check(150, "anvils are cleared", () -> count(Blocks.ANVIL) == 0 && near(FallingBlockEntity.class).isEmpty());
+		for (int k = 0; k < 4; k++) { at(1, "anvils", () -> { clean(); chaos("spring", "ANVILS"); }); check(150, "anvils are cleared again", () -> count(Blocks.ANVIL) + count(Blocks.CHIPPED_ANVIL) + count(Blocks.DAMAGED_ANVIL) == 0 && near(FallingBlockEntity.class).isEmpty() && near(ItemEntity.class).isEmpty()); }
 		at(1, "lava", () -> { clean(); chaos("spring", "LAVA"); });
 		check(3, "lava cage", () -> count(Blocks.LAVA) > 0 && count(Blocks.GLASS) > 20);
 		check(50, "lava flows down inside", () -> count(Blocks.LAVA) >= 2 && count(Blocks.LAVA) <= 3);
@@ -162,17 +164,17 @@ public class RubikGameTest {
 		check(3, "cobweb cage", () -> count(Blocks.COBWEB) > 15);
 		check(170, "cobwebs are gone", () -> count(Blocks.COBWEB) == 0);
 
-		at(1, "solve", () -> { clean(); for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
+		at(1, "solve", () -> { clean(); cmd("effect clear @a"); cmd("clear @a"); for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
 		check(1, "solved and frozen", () -> phase() == Phase.COUNTDOWN && CubeGame.get().data().cube().isSolved());
 		check(215, "match starts in the arena", () -> phase() == Phase.MATCH && Arrays.stream(p).allMatch(q -> q.getY() == 201 && q.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && q.getHealth() == 20 && q.getFoodData().getFoodLevel() == 20 && q.level().getBlockState(q.blockPosition().below()).is(Blocks.GOLD_BLOCK)));
 		check(1, "arena walls", () -> is(new BlockPos(1022, 202, 1000), Blocks.BEDROCK) && is(new BlockPos(1022, 208, 1000), Blocks.BARRIER) && level.getGameRules().get(GameRules.PVP));
-		check(1, "grace period", () -> { hurt(p[0], 4); return p[0].getHealth() == 20; });
-		check(100, "damage counts after grace", () -> { hurt(p[0], 4); return p[0].getHealth() < 20; });
+		check(1, "grace period", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() == 20; });
+		check(100, "damage counts after grace", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() < 20; });
 		at(1, "first death", () -> cmd("kill " + p[0].getUUID()));
 		check(1, "eliminated", () -> phase() == Phase.MATCH && CubeGame.get().data().alive().size() == 2);
 		at(5, "respawn", () -> p[0] = server.getPlayerList().respawn(p[0], false, Entity.RemovalReason.KILLED));
 		check(15, "dead player spectates in the arena", () -> p[0].isSpectator() && p[0].getY() > 200 && p[0].getX() > 900);
-		at(1, "second death", () -> cmd("kill " + p[1].getUUID()));
+		at(1, "second death", () -> { loaded(); cmd("kill " + p[1].getUUID()); });
 		check(3, "winner declared", () -> phase() == Phase.VICTORY && CubeGame.get().data().isAlive(p[2].getUUID()));
 		at(5, "respawn 2", () -> p[1] = server.getPlayerList().respawn(p[1], false, Entity.RemovalReason.KILLED));
 		check(100, "victory rockets do not hurt the winner", () -> p[2].getHealth() == 20);
