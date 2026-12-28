@@ -1,0 +1,74 @@
+name: Build RubikCube
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Get the files
+        uses: actions/checkout@v6
+
+      - name: Find the project (unzips RubikCube.zip if needed)
+        id: project
+        run: |
+          gradlew=$(find . -name gradlew -not -path './.git/*' | head -n 1)
+          if [ -z "$gradlew" ]; then
+            archive=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n 1)
+            if [ -z "$archive" ]; then
+              echo "::error::RubikCube.zip is missing. Upload it to this repository, then run this again."
+              exit 1
+            fi
+            unzip -q "$archive" -d unpacked
+            gradlew=$(find unpacked -name gradlew | head -n 1)
+          fi
+          if [ -z "$gradlew" ]; then
+            echo "::error::The zip does not contain the RubikCube project."
+            exit 1
+          fi
+          echo "dir=$(dirname "$gradlew")" >> "$GITHUB_OUTPUT"
+
+      - name: Install Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+
+      - name: Build the mod
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew build --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build-log.txt"
+
+      - name: Collect the jar
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/jar"
+          find build/libs -name '*.jar' -not -name '*-sources.jar' -exec cp {} "$RUNNER_TEMP/jar/" \;
+          echo "## Build worked. Download RubikCube-mod under Artifacts." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: RubikCube-mod
+          path: ${{ runner.temp }}/jar/*.jar
+          if-no-files-found: error
+
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/build-log.txt"
+          [ -f "$log" ] || exit 0
+          {
+            echo "## Build failed. Copy everything in the box and send it to Claude."
+            echo '```'
+            grep -A 4 -E 'error:|What went wrong|Could not|Caused by' "$log" | head -n 150
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
