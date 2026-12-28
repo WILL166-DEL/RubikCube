@@ -127,7 +127,7 @@ public class RubikGameTest {
 		o = context.absolutePos(new BlockPos(0, 40, 0));
 		for (int i = 0; i < 3; i++) p[i] = join("tester" + i);
 
-		at(1, "setup", () -> { loaded();
+		at(1, "setup", () -> { loaded(); for (ServerPlayer q : p) q.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 99999, 4));
 			cmd("difficulty normal"); cmd("gamerule pvp false");
 			level.setBlock(o, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
 			p[0].snapTo(new Vec3(o.getX() + 0.5, o.getY() + 1, o.getZ() + 0.5));
@@ -143,7 +143,7 @@ public class RubikGameTest {
 		at(1, "real tnt", () -> { cmd("setblock " + (o.getX() + 5) + " " + (o.getY()) + " " + o.getZ() + " dirt"); cmd("summon tnt " + (o.getX() + 2) + " " + (o.getY() + 1) + " " + o.getZ() + " {fuse:2}"); });
 		check(8, "explosion spares cube and platform, breaks the rest", () -> is(button(), Blocks.STONE_BUTTON) && is(o.offset(2, -1, 0), Blocks.SMOOTH_STONE) && is(o.offset(5, 0, 0), Blocks.AIR) && near(ItemEntity.class).stream().noneMatch(i -> i.getItem().is(Items.STONE_BUTTON)));
 
-		at(1, "lucky", () -> { clean(); ModConfig.get().luckyChance = 1; press(p[0]); });
+		at(1, "lucky", () -> { clean(); for (ServerPlayer q : p) q.removeAllEffects(); ModConfig.get().luckyChance = 1; press(p[0]); });
 		check(5, "spinning locks the button", () -> level.getBlockState(button()).getValue(ButtonBlock.POWERED));
 		check(100, "lucky loot reaches everyone", () -> { stacks = 0; for (ServerPlayer q : p) { int n = 0; for (int i = 0; i < 41; i++) if (!q.getInventory().getItem(i).isEmpty()) n++; if (n < 2) return false; stacks += n; } return CubeGame.get().data().spins() == 1; });
 		check(1, "gear is enchanted", () -> { for (ServerPlayer q : p) for (int i = 0; i < 41; i++) if (q.getInventory().getItem(i).isEnchanted()) return true; return false; });
