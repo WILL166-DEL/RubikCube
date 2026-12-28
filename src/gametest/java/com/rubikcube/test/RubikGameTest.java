@@ -148,7 +148,7 @@ public class RubikGameTest {
 		check(100, "lucky loot reaches everyone", () -> { stacks = 0; for (ServerPlayer q : p) { int n = 0; for (int i = 0; i < 41; i++) if (!q.getInventory().getItem(i).isEmpty()) n++; if (n < 2) return false; stacks += n; } return CubeGame.get().data().spins() == 1; });
 		check(1, "gear is enchanted", () -> { for (ServerPlayer q : p) for (int i = 0; i < 41; i++) if (q.getInventory().getItem(i).isEnchanted()) return true; return false; });
 		check(60, "fireworks hurt nobody", () -> p[0].getHealth() == 20 && p[1].getHealth() == 20);
-		at(1, "unlucky", () -> { clean(); cmd("effect give @a resistance 9999 4 true"); ModConfig.get().luckyChance = 0; press(p[1]); });
+		at(1, "unlucky", () -> { clean(); for (ServerPlayer q : p) q.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 99999, 4)); ModConfig.get().luckyChance = 0; press(p[1]); });
 		check(100, "unlucky spin runs", () ->  CubeGame.get().data().spins() == 2 && phase() == Phase.READY);
 
 		at(200, "creepers", () -> { clean(); chaos("spawnWave", "CREEPERS"); });
@@ -181,7 +181,7 @@ public class RubikGameTest {
 		check(3, "cobweb cage", () -> count(Blocks.COBWEB) > 15);
 		check(170, "cobwebs are gone", () -> count(Blocks.COBWEB) == 0);
 
-		at(1, "solve", () -> { clean(); cmd("effect clear @a"); cmd("clear @a"); for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
+		at(1, "solve", () -> { clean(); for (ServerPlayer q : p) { q.removeAllEffects(); q.getInventory().clearContent(); } for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
 		check(1, "solved and frozen", () -> phase() == Phase.COUNTDOWN && CubeGame.get().data().cube().isSolved());
 		check(215, "match starts in the arena", () -> phase() == Phase.MATCH && Arrays.stream(p).allMatch(q -> q.getY() == 201 && q.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && q.getHealth() == 20 && q.getFoodData().getFoodLevel() == 20 && q.level().getBlockState(q.blockPosition().below()).is(Blocks.GOLD_BLOCK)));
 		check(1, "arena walls", () -> is(new BlockPos(1022, 202, 1000), Blocks.BEDROCK) && is(new BlockPos(1022, 208, 1000), Blocks.BARRIER) && level.getGameRules().get(GameRules.PVP));
