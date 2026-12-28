@@ -67,7 +67,7 @@ public class RubikGameTest {
 	}
 
 	private void home() {
-		for (int i = 0; i < 3; i++) { p[i].snapTo(new Vec3(o.getX() - 1.5 + i * 2, o.getY(), o.getZ() + 2.5)); p[i].setHealth(20); p[i].invulnerableTime = 0; }
+		for (int i = 0; i < 3; i++) { p[i].snapTo(new Vec3(o.getX() - 1.5 + i * 2, o.getY(), o.getZ() + 2.5)); p[i].setHealth(20); }
 	}
 
 	private void clean() { cmd("kill @e[type=!player]"); home(); }
@@ -101,7 +101,7 @@ public class RubikGameTest {
 		q.gameMode.useItemOn(q, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(button()), Direction.UP, button(), false));
 	}
 
-	private void hurt(ServerPlayer q, float amount) { q.invulnerableTime = 0; q.hurtServer(q.level(), q.level().damageSources().generic(), amount); }
+	private void hurt(ServerPlayer q, float amount) { q.hurtServer(q.level(), q.level().damageSources().generic(), amount); }
 
 	@GameTest(maxTicks = 9000)
 	public void everything(GameTestHelper context) {
