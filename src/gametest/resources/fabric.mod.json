@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"rubikcube-test","version":"1.0.0","entrypoints":{"fabric-gametest":["com.rubikcube.test.RubikGameTest"]},"depends":{"rubikcube":"*"}}

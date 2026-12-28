@@ -45,7 +45,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew build --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build-log.txt"
+          ./gradlew runGameTest --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build-log.txt"
 
       - name: Collect the jar
         working-directory: ${{ steps.project.outputs.dir }}
