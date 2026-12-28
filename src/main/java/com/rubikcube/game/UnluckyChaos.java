@@ -239,6 +239,7 @@ public final class UnluckyChaos {
 
 		FallingBlockEntity anvil = FallingBlockEntity.fall(level, pos, Blocks.ANVIL.defaultBlockState());
 		anvil.setHurtsEntities(2.0F, 12);
+		anvil.dropItem = false;
 		anvils.add(anvil);
 	}
 
@@ -303,9 +304,13 @@ public final class UnluckyChaos {
 		});
 	}
 
+	/** Takes the anvils stacked on top as well, because they would otherwise fall again and stay behind. */
 	private static void removeAnvil(ServerLevel level, BlockPos landed) {
-		if (level.getBlockState(landed).getBlock() instanceof AnvilBlock) {
-			level.setBlock(landed, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		BlockPos pos = landed;
+
+		while (level.getBlockState(pos).getBlock() instanceof AnvilBlock) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			pos = pos.above();
 		}
 	}
 
