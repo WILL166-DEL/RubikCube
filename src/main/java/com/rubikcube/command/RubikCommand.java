@@ -30,6 +30,7 @@ public final class RubikCommand {
 						.then(Commands.literal("here").executes(context -> spawnHere(context.getSource()))))
 				.then(admin("spin").executes(context -> run(context.getSource(), "spinning", game -> game.spin(true))))
 				.then(admin("solve").executes(context -> run(context.getSource(), "solved", CubeGame::solve)))
+				.then(admin("deathmatch").executes(context -> run(context.getSource(), "deathmatch", CubeGame::startDeathmatch)))
 				.then(admin("reset").executes(context -> run(context.getSource(), "reset", CubeGame::reset)))
 				.then(admin("remove").executes(context -> run(context.getSource(), "removed", CubeGame::remove)))
 				.then(admin("reload").executes(context -> run(context.getSource(), "reloaded",
@@ -69,6 +70,8 @@ public final class RubikCommand {
 		String phase = game.data().phase().name().toLowerCase(Locale.ROOT);
 		source.sendSuccess(() -> Text.of("command.status", Text.of("phase." + phase), game.data().spins(),
 				game.data().stepsLeft(), game.data().alive().size()), false);
+		int minutes = game.minutesLeft();
+		if (minutes >= 0) source.sendSuccess(() -> Text.of("time.left", minutes), false);
 		return 1;
 	}
 }

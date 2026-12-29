@@ -54,20 +54,30 @@ public final class ModConfig {
 	public boolean chaosBreaksBlocks = false;
 
 	// ---- deathmatch
+	/** The deathmatch starts after this many minutes of play, even if the cube is not solved. 0 turns the timer off. */
+	public double deathmatchMinutes = 30;
 	public int countdownSeconds = 10;
 	public int arenaX = 1000;
 	public int arenaY = 200;
 	public int arenaZ = 1000;
 	/** Half the arena's width, 16 to 40. */
-	public int arenaRadius = 22;
+	public int arenaRadius = 30;
 	/** Hand everyone a basic kit on top of what they carry. */
 	public boolean starterKit = false;
 	/** Nobody can be hurt for this long after the teleport. */
 	public int graceSeconds = 5;
 	/** A fighter who leaves the server has this long to come back. */
 	public int disconnectSeconds = 60;
-	/** With one player online, the match ends by itself after this long, so it can be tested alone. */
-	public int soloSeconds = 20;
+	/** Time between the start of the fight and the border starting to move. */
+	public int borderDelaySeconds = 15;
+	/** Time the border takes to close. */
+	public int borderClosingSeconds = 180;
+	/** Distance from the middle at which the border stops. */
+	public double borderEndRadius = 1.5;
+	/** Damage per second outside the border. 2 is one heart. */
+	public double borderDamage = 4;
+	/** With one player online, the match ends by itself this long after the border starts to move. */
+	public int soloSeconds = 60;
 	public int victorySeconds = 12;
 
 	public static ModConfig get() {
@@ -119,6 +129,11 @@ public final class ModConfig {
 		maxChaosMobs = Math.clamp(maxChaosMobs, 1, 200);
 		trapChance = Math.clamp(trapChance, 0, 1);
 		witherChance = Math.clamp(witherChance, 0, 1);
+		deathmatchMinutes = Math.clamp(deathmatchMinutes, 0, 1440);
+		borderDelaySeconds = Math.clamp(borderDelaySeconds, 0, 600);
+		borderClosingSeconds = Math.clamp(borderClosingSeconds, 10, 3600);
+		borderEndRadius = Math.clamp(borderEndRadius, 0.5, 15);
+		borderDamage = Math.clamp(borderDamage, 0, 100);
 		countdownSeconds = Math.clamp(countdownSeconds, 5, 60);
 		arenaRadius = Math.clamp(arenaRadius, 16, 40);
 		graceSeconds = Math.clamp(graceSeconds, 0, 60);

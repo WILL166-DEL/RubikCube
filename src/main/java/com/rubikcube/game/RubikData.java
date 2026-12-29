@@ -40,7 +40,9 @@ public final class RubikData extends SavedData {
 			Codec.INT.optionalFieldOf("starting_fighters", 0).forGetter(d -> d.startingFighters),
 			UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("alive", List.of()).forGetter(d -> List.copyOf(d.alive)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, ReturnPoint.CODEC)
-					.optionalFieldOf("returns", Map.of()).forGetter(d -> d.returns)
+					.optionalFieldOf("returns", Map.of()).forGetter(d -> d.returns),
+			Codec.INT.optionalFieldOf("play_ticks", 0).forGetter(d -> d.playTicks),
+			Codec.INT.optionalFieldOf("border_ticks", 0).forGetter(d -> d.borderTicks)
 	).apply(instance, RubikData::new));
 
 	private static final SavedDataType<RubikData> TYPE = new SavedDataType<>(
@@ -57,6 +59,8 @@ public final class RubikData extends SavedData {
 	private boolean arenaBuilt;
 	private boolean restorePvpOff;
 	private int startingFighters;
+	private int playTicks;
+	private int borderTicks;
 	private final Set<UUID> alive = new LinkedHashSet<>();
 	private final Map<UUID, ReturnPoint> returns = new HashMap<>();
 
@@ -65,7 +69,8 @@ public final class RubikData extends SavedData {
 
 	private RubikData(Phase phase, Optional<GlobalPos> origin, int stickerSize, int cubeDistance, String cube,
 			List<Integer> solution, int stepsLeft, int spins, boolean arenaBuilt, boolean restorePvpOff,
-			int startingFighters, List<UUID> alive, Map<UUID, ReturnPoint> returns) {
+			int startingFighters, List<UUID> alive, Map<UUID, ReturnPoint> returns, int playTicks,
+			int borderTicks) {
 		this.origin = origin.orElse(null);
 		this.phase = this.origin == null ? Phase.NONE : phase;
 		this.stickerSize = Math.clamp(stickerSize, 1, 5);
@@ -79,6 +84,8 @@ public final class RubikData extends SavedData {
 		this.startingFighters = startingFighters;
 		this.alive.addAll(alive);
 		this.returns.putAll(returns);
+		this.playTicks = playTicks;
+		this.borderTicks = borderTicks;
 	}
 
 	public static RubikData get(MinecraftServer server) {
@@ -103,6 +110,7 @@ public final class RubikData extends SavedData {
 		solution = List.copyOf(CubeState.invert(moves));
 		stepsLeft = config.guaranteedSolve ? config.spinsToSolve : config.chanceSteps;
 		spins = 0;
+		playTicks = 0;
 		phase = Phase.READY;
 		setDirty();
 	}
@@ -133,7 +141,19 @@ public final class RubikData extends SavedData {
 		setDirty();
 	}
 
+	/** Counts one tick of play in this round and returns the total. */
+	public int countPlayTick() {
+		setDirty();
+		return ++playTicks;
+	}
+
 	// ---------------------------------------------------------------- match
+
+	/** Counts one tick of fighting and returns the total. The border's place depends on it. */
+	public int countBorderTick() {
+		setDirty();
+		return ++borderTicks;
+	}
 
 	public void setPhase(Phase phase) {
 		this.phase = phase;
@@ -154,6 +174,7 @@ public final class RubikData extends SavedData {
 		alive.clear();
 		alive.addAll(fighters);
 		startingFighters = fighters.size();
+		borderTicks = 0;
 		phase = Phase.MATCH;
 		setDirty();
 	}
@@ -210,6 +231,14 @@ public final class RubikData extends SavedData {
 
 	public int spins() {
 		return spins;
+	}
+
+	public int playTicks() {
+		return playTicks;
+	}
+
+	public int borderTicks() {
+		return borderTicks;
 	}
 
 	public boolean isArenaBuilt() {
