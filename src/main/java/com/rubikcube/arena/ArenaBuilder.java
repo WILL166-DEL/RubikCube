@@ -112,6 +112,16 @@ public final class ArenaBuilder {
 		return new Vec3(center.getX() + spot[0] + 0.5, center.getY() + 1, center.getZ() + spot[1] + 0.5);
 	}
 
+	/** The middle of the arena, on top of the low block that stands there. */
+	public Vec3 middle() {
+		return new Vec3(center.getX() + 0.5, center.getY() + 2, center.getZ() + 0.5);
+	}
+
+	/** Distance from the middle to the inside of the walls. */
+	public double innerReach() {
+		return radius - 0.5;
+	}
+
 	/** Above the middle, for spectators. */
 	public Vec3 overview() {
 		return new Vec3(center.getX() + 0.5, center.getY() + 8, center.getZ() + 0.5);

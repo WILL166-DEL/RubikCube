@@ -2,6 +2,7 @@ package com.rubikcube.game;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,9 @@ public final class CubeGame {
 	private static final int REPAIR_INTERVAL = 20;
 	/** A short pause on the final turn before the result is revealed. */
 	private static final int REVEAL_TICKS = 12;
+
+	/** Warnings at 15, 10, 5 and 1 minutes to go. */
+	private static final Set<Integer> WARNING_TICKS = Set.of(18000, 12000, 6000, 1200);
 
 	private static CubeGame current;
 
@@ -114,7 +118,10 @@ public final class CubeGame {
 		if (cooldownTicks > 0) cooldownTicks--;
 
 		switch (data.phase()) {
-			case READY -> tickSpin();
+			case READY -> {
+				tickSpin();
+				if (data.phase() == Phase.READY) tickPlayTime();
+			}
 			case COUNTDOWN -> tickCountdown();
 			case MATCH, VICTORY -> match.tick();
 			default -> {
@@ -295,16 +302,44 @@ public final class CubeGame {
 	// ---------------------------------------------------------------- completion
 
 	private void complete() {
+		freeze(Text.of(ChatFormatting.GOLD, "complete.title"), Text.of(ChatFormatting.GOLD, "complete.chat"));
+		fireworksAroundCube(36, 4);
+	}
+
+	/** Counts the time that somebody is online and starts the deathmatch when it runs out. */
+	private void tickPlayTime() {
+		int limit = (int) Math.round(ModConfig.get().deathmatchMinutes * 1200);
+		if (limit == 0 || server.getPlayerList().getPlayers().isEmpty()) return;
+		int left = limit - data.countPlayTick();
+
+		if (left <= 0) {
+			startDeathmatch();
+		} else if (WARNING_TICKS.contains(left)) {
+			Fx.chatAll(server, Text.of(ChatFormatting.YELLOW, "time.left", left / 1200));
+			Fx.soundAll(server, "block.note_block.pling", 0.8F);
+		}
+	}
+
+	/** Goes to the deathmatch with the cube as it is. */
+	public Component startDeathmatch() {
+		if (cube == null) return Text.of("command.no_cube");
+		if (data.phase() != Phase.READY) return Text.of("command.already_solved");
+		stopRound();
+		cube.show(data.cube());
+		freeze(Text.of(ChatFormatting.GOLD, "time.title"), Text.of(ChatFormatting.GOLD, "time.chat"));
+		return null;
+	}
+
+	private void freeze(Component title, Component message) {
 		data.setPhase(Phase.COUNTDOWN);
 		chaos.clear(); // The deathmatch is between players only.
 		traps.restoreAll();
 		cube.setPressed(true);
 
-		Fx.titleAll(server, Text.of(ChatFormatting.GOLD, "complete.title"), Text.of(ChatFormatting.RED, "complete.subtitle"), 80);
-		Fx.chatAll(server, Text.of(ChatFormatting.GOLD, "complete.chat"));
+		Fx.titleAll(server, title, Text.of(ChatFormatting.RED, "complete.subtitle"), 80);
+		Fx.chatAll(server, message);
 		Fx.soundAll(server, "entity.ender_dragon.growl", 1);
 		Fx.soundAll(server, "block.beacon.activate", 1);
-		fireworksAroundCube(36, 4);
 		beginCountdown();
 	}
 
@@ -334,6 +369,13 @@ public final class CubeGame {
 	}
 
 	// ---------------------------------------------------------------- shared
+
+	/** Whole minutes until the timed deathmatch, rounded up, or -1 if the timer is off or not running. */
+	public int minutesLeft() {
+		double limit = ModConfig.get().deathmatchMinutes * 1200;
+		if (limit == 0 || data.phase() != Phase.READY) return -1;
+		return (int) Math.ceil(Math.max(0, limit - data.playTicks()) / 1200);
+	}
 
 	/** True if there is something to stand on within three blocks below, so nobody is sent back into the void. */
 	public boolean hasFloor(ServerLevel level, BlockPos pos) {

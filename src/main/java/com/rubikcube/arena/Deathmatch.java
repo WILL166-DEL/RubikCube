@@ -39,6 +39,7 @@ public final class Deathmatch {
 	private final RubikData data;
 	/** How long each missing fighter has been offline. */
 	private final Map<UUID, Integer> offlineTicks = new HashMap<>();
+	private ArenaBorder border;
 	private int graceTicks;
 	private int soloTicks;
 	private int victoryTicks;
@@ -52,6 +53,7 @@ public final class Deathmatch {
 	}
 
 	private void resetTimers() {
+		border = null;
 		offlineTicks.clear();
 		graceTicks = 0;
 		soloTicks = ModConfig.get().soloSeconds * 20;
@@ -99,6 +101,7 @@ public final class Deathmatch {
 
 	private void moveToPad(ServerPlayer player, int index, int fighters) {
 		Vec3 pad = game.arena().spawn(index, Math.max(1, fighters));
+		if (!border().isInside(pad, data.borderTicks())) pad = game.arena().middle();
 		Fx.teleport(player, game.arena().level(), pad, game.arena().facingCenter(pad), 0);
 	}
 
@@ -119,6 +122,12 @@ public final class Deathmatch {
 		if (player.getItemBySlot(slot).isEmpty()) player.setItemSlot(slot, new ItemStack(item));
 	}
 
+	/** Made on first use, because after a restart the arena is loaded later than this class. */
+	private ArenaBorder border() {
+		if (border == null) border = new ArenaBorder(game.arena());
+		return border;
+	}
+
 	private void announceFight() {
 		Fx.titleAll(server, Text.of(ChatFormatting.RED, "match.fight"), Text.of(ChatFormatting.GOLD, "match.last_one"), 30);
 		Fx.soundAll(server, "entity.ender_dragon.growl", 1.2F);
@@ -130,6 +139,8 @@ public final class Deathmatch {
 		// With nobody online the match waits, which also covers the moments after a restart.
 		if (server.getPlayerList().getPlayers().isEmpty()) return;
 		if (++ticks % CHECK_INTERVAL == 0) keepEveryoneInPlace();
+
+		border().show(server.getPlayerList().getPlayers(), data.borderTicks());
 
 		if (data.phase() == Phase.VICTORY) {
 			tickVictory();
@@ -143,11 +154,32 @@ public final class Deathmatch {
 			}
 
 			if (--graceTicks == 0) announceFight();
+		} else {
+			tickBorder();
 		}
 
 		dropMissingFighters();
 		boolean solo = data.startingFighters() == 1 && data.alive().size() == 1;
-		if (solo ? --soloTicks <= 0 : data.alive().size() <= 1) finish();
+		if (solo && data.borderTicks() > ModConfig.get().borderDelaySeconds * 20) soloTicks--;
+		if (solo ? soloTicks <= 0 : data.alive().size() <= 1) finish();
+	}
+
+	private void tickBorder() {
+		boolean wasMoving = data.borderTicks() > 0 && border().isMoving(data.borderTicks());
+		int time = data.countBorderTick();
+
+		if (!wasMoving && border().isMoving(time)) {
+			Fx.titleAll(server, Text.of(ChatFormatting.RED, "border.title"), Text.of(ChatFormatting.GOLD, "border.subtitle"), 40);
+			Fx.chatAll(server, Text.of(ChatFormatting.RED, "border.chat"));
+			Fx.soundAll(server, "entity.wither.spawn", 1.4F);
+		}
+
+		if (time % 20 != 0) return;
+
+		for (UUID id : data.alive()) {
+			ServerPlayer fighter = server.getPlayerList().getPlayer(id);
+			if (fighter != null) border().punish(fighter, time);
+		}
 	}
 
 	/** Fighters stay in the arena, and everyone else watches as a spectator. Also catches late joiners and respawns. */
@@ -230,6 +262,7 @@ public final class Deathmatch {
 	/** Puts the rules back and sends everyone home. Players who are away come home when they return. */
 	public void close() {
 		data.clearFighters();
+		border = null;
 
 		if (data.shouldRestorePvpOff()) {
 			rules().set(GameRules.PVP, false, server);
@@ -237,6 +270,7 @@ public final class Deathmatch {
 		}
 
 		sendHome();
+		server.getPlayerList().getPlayers().forEach(ArenaBorder::hide);
 	}
 
 	/** Call only while no match is running. */
