@@ -184,7 +184,7 @@ public class RubikGameTest {
 		at(1, "solve", () -> { clean(); for (ServerPlayer q : p) { q.removeAllEffects(); q.getInventory().clearContent(); } for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
 		check(1, "solved and frozen", () -> phase() == Phase.COUNTDOWN && CubeGame.get().data().cube().isSolved());
 		check(215, "match starts in the arena", () -> phase() == Phase.MATCH && Arrays.stream(p).allMatch(q -> q.getY() == 201 && q.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && q.getHealth() == 20 && q.getFoodData().getFoodLevel() == 20 && q.level().getBlockState(q.blockPosition().below()).is(Blocks.GOLD_BLOCK)));
-		check(1, "arena walls", () -> is(new BlockPos(1022, 202, 1000), Blocks.BEDROCK) && is(new BlockPos(1022, 208, 1000), Blocks.BARRIER) && level.getGameRules().get(GameRules.PVP));
+		check(1, "arena walls", () -> is(new BlockPos(1030, 202, 1000), Blocks.BEDROCK) && is(new BlockPos(1030, 208, 1000), Blocks.BARRIER) && level.getGameRules().get(GameRules.PVP));
 		check(1, "grace period", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() == 20; });
 		check(100, "damage counts after grace", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() < 20; });
 		at(1, "first death", () -> cmd("kill " + p[0].getUUID()));
@@ -198,9 +198,20 @@ public class RubikGameTest {
 		check(200, "everyone is home", () -> phase() == Phase.FINISHED && Arrays.stream(p).allMatch(q -> Math.abs(q.getX() - o.getX()) < 6 && !q.isSpectator()) && p[2].gameMode.getGameModeForPlayer() == GameType.CREATIVE && !level.getGameRules().get(GameRules.PVP));
 		at(1, "reset", () -> cmd("rubikcube reset"));
 		check(1, "reset scrambles", () -> phase() == Phase.READY && !CubeGame.get().data().cube().isSolved());
+		at(1, "timer", () -> { loaded(); for (ServerPlayer q : p) { q.setGameMode(GameType.SURVIVAL); q.setHealth(20); } ModConfig c = ModConfig.get(); c.deathmatchMinutes = 0.05; c.borderDelaySeconds = 1; c.borderClosingSeconds = 10; });
+		check(30, "timer still running", () -> phase() == Phase.READY);
+		check(40, "time up starts the countdown with an unsolved cube", () -> phase() == Phase.COUNTDOWN && !CubeGame.get().data().cube().isSolved());
+		check(215, "timed match teleports everyone", () -> { loaded(); return phase() == Phase.MATCH && Arrays.stream(p).allMatch(q -> q.getY() == 201); });
+		at(1, "stand in the middle", () -> p[0].teleportTo(level, 1000.5, 202, 1000.5, Set.of(), 0F, 0F, true));
+		at(1, "netherite", () -> { p[2].setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE)); p[2].setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.NETHERITE_LEGGINGS)); });
+		check(110, "no border damage at the walls", () -> p[1].getHealth() == 20 && p[2].getHealth() == 20);
+		check(120, "border hurts outside and spares the middle", () -> { dump("border"); return p[0].getHealth() == 20 && p[1].getHealth() < 20 && p[2].getHealth() < 20; });
+		check(170, "border decides the match", () -> { dump("end"); return phase() == Phase.VICTORY && CubeGame.get().data().isAlive(p[0].getUUID()); });
+		at(1, "respawn both", () -> { respawn(1); respawn(2); });
+		check(300, "home after the timed match", () -> phase() == Phase.FINISHED && Arrays.stream(p).allMatch(q -> Math.abs(q.getX() - o.getX()) < 6) && level.getWorldBorder().getSize() > 1000000);
 		at(1, "save", () -> server.getDataStorage().saveAndJoin());
 		at(1, "remove", () -> cmd("rubikcube remove"));
-		check(1, "all removed", () -> count(Blocks.CONCRETE.black()) == 0 && is(button(), Blocks.AIR) && is(new BlockPos(1022, 202, 1000), Blocks.AIR));
+		check(1, "all removed", () -> count(Blocks.CONCRETE.black()) == 0 && is(button(), Blocks.AIR) && is(new BlockPos(1030, 202, 1000), Blocks.AIR));
 		clock += 5;
 		helper.runAfterDelay(clock, () -> {
 			RubikCubeMod.LOGGER.info("RCTEST DONE failures={}", failures);
