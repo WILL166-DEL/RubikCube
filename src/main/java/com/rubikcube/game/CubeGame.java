@@ -47,6 +47,8 @@ public final class CubeGame {
 
 	private CubeBlocks cube;
 	private ArenaBuilder arena;
+	/** An old arena that is being taken down a little at a time. */
+	private ArenaBuilder demolition;
 
 	private SpinAnimation spin;
 	private CubeState turning;
@@ -77,6 +79,7 @@ public final class CubeGame {
 
 	public static void stop() {
 		if (current == null) return;
+		if (current.demolition != null) current.demolition.finish();
 		current.traps.restoreAll();
 		current.chaos.clear();
 		current = null;
@@ -114,6 +117,12 @@ public final class CubeGame {
 		tasks.tick();
 		traps.tick();
 		chaos.tick();
+
+		if (demolition != null) {
+			demolition.tick();
+			if (!demolition.isWorking()) demolition = null;
+		}
+
 		if (cube == null) return;
 		if (cooldownTicks > 0) cooldownTicks--;
 
@@ -158,7 +167,13 @@ public final class CubeGame {
 		stopRound();
 		data.setPhase(Phase.NONE);
 		match.close();
-		if (arena.isStanding()) arena.clear();
+
+		if (arena.isStanding()) {
+			if (demolition != null) demolition.finish();
+			demolition = arena;
+			demolition.startClearing();
+		}
+
 		data.setArenaBuilt(false);
 		cube.remove();
 		cube = null;
@@ -344,6 +359,9 @@ public final class CubeGame {
 	}
 
 	private void beginCountdown() {
+		// An arena cannot go up while an old one is still coming down.
+		if (demolition != null) demolition.finish();
+		demolition = null;
 		countdownTicks = ModConfig.get().countdownSeconds * 20;
 		arena = new ArenaBuilder(cube.level(), true);
 		arena.startBuilding();
@@ -363,7 +381,9 @@ public final class CubeGame {
 			}
 
 			countdownTicks--;
-		} else if (!arena.isWorking()) {
+		} else if (arena.isWorking()) {
+			if (ticks % 20 == 0) Fx.actionBarAll(server, Text.of(ChatFormatting.YELLOW, "arena.building"));
+		} else {
 			match.start();
 		}
 	}
