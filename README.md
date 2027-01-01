@@ -2,7 +2,7 @@
 
 A Minecraft mod that puts a giant Rubik's Cube on your One Block island. Press the button to spin it. Lucky spins give everyone OP loot, and unlucky spins send mobs and traps. When the cube is solved or 30 minutes are up, everyone is teleported to an arena for a deathmatch with a closing border.
 
-This file is for version 1.1.0.
+This file is for version 1.2.0.
 
 ## What you need
 
@@ -24,7 +24,7 @@ This file is for version 1.1.0.
 
 1. Choose **Fabric 26.4.1** in the version list. Start the game once, then close it.
 2. Click the folder icon and open `mods`. Create the folder if it isn't there.
-3. Put `rubikcube-1.1.0.jar` and the Fabric API `.jar` in it. If you downloaded a `.zip`, unzip it first.
+3. Put `rubikcube-1.2.0.jar` and the Fabric API `.jar` in it. If you downloaded a `.zip`, unzip it first.
 4. Delete any older `rubikcube` jar.
 5. Start Fabric 26.4.1 again.
 
@@ -72,6 +72,19 @@ If you die during the deathmatch, click Respawn. You watch as a spectator until 
 3. A warning appears with 1 minute to go. The deathmatch countdown starts when the time is up.
 4. Set it back to `30` and run `/rubikcube reload` again.
 
+## The arena: the Cube Colosseum
+
+The arena builds itself during the countdown, high in the sky around 1000 200 1000. By default it is 95 blocks wide and 57 blocks tall, and it replaces anything in that space.
+
+- **Walls:** two rows of giant stickers that look like a scrambled Rubik's Cube
+- **Overhead:** a solved Rubik's Cube, 13 blocks wide, with chains and soul lanterns
+- **Cover:** four shattered cubes, four archways and low walls around the middle. You can climb the amethyst side of each shattered cube for high ground
+- **Floor:** 16 gold starting pads, glowing lines, a ring in the six cube colors and a Rubik's mosaic
+- **Middle:** a gold podium, where the border ends
+- **Around it:** stands, a colonnade with banners, and eight towers with glowing crowns, all on a floating island
+
+Nobody can break the arena, but players can place blocks inside it and break those again. It is repaired before every match. An invisible wall and ceiling keep fighters in.
+
 ## Commands
 
 Everyone can use `status`. The others need cheats or operator rights.
@@ -108,7 +121,7 @@ The game creates `config/rubikcube.json` the first time it starts with the mod. 
 | `borderDelaySeconds` | 15 | Time from the start of the fight until the border moves |
 | `borderClosingSeconds` | 180 | Time the border takes to close |
 | `borderDamage` | 4 | Damage per second outside the border. 2 is one heart |
-| `arenaRadius` | 30 | Half the width of the arena, 16 to 40 |
+| `arenaRadius` | 30 | Half the width of the fighting floor, 24 to 40. The walls, stands and towers add 17 blocks on each side |
 | `arenaX`, `arenaY`, `arenaZ` | 1000, 200, 1000 | The middle of the arena. Run `/rubikcube remove` before you change it |
 | `starterKit` | false | Set to true to give every fighter iron gear as well as their loot |
 
@@ -126,4 +139,4 @@ The game creates `config/rubikcube.json` the first time it starts with the mod. 
 
 ## Build it yourself
 
-You need Java 25 (JDK). Run `./gradlew build` in this folder, or `gradlew.bat build` on Windows. The mod is `build/libs/rubikcube-1.1.0.jar`. Ignore the one ending in `-sources`.
+You need Java 25 (JDK). Run `./gradlew build` in this folder, or `gradlew.bat build` on Windows. The mod is `build/libs/rubikcube-1.2.0.jar`. Ignore the one ending in `-sources`.
