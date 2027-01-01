@@ -47,6 +47,13 @@ jobs:
           set -o pipefail
           ./gradlew runGameTest --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build-log.txt"
 
+      - name: Take screenshots
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+          timeout 1000 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon 2>&1 | tail -n 150 || true
+          for f in $(find . -name '*.png' -path '*creenshot*'); do convert "$f" -quality 84 /tmp/s.jpg; echo "IMGSTART $(basename $f)"; base64 -w 3000 /tmp/s.jpg | sed 's/^/IMGDATA /'; echo IMGEND; done
+
       - name: Collect the jar
         working-directory: ${{ steps.project.outputs.dir }}
         run: |

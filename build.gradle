@@ -46,6 +46,6 @@ fabricApi {
 		createSourceSet = true
 		modId = "rubikcube-test"
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }

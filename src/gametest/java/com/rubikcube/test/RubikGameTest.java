@@ -184,7 +184,7 @@ public class RubikGameTest {
 		at(1, "solve", () -> { clean(); for (ServerPlayer q : p) { q.removeAllEffects(); q.getInventory().clearContent(); } for (ServerPlayer q : p) { q.clearFire(); q.getFoodData().setFoodLevel(3); } p[2].setGameMode(GameType.CREATIVE); cmd("rubikcube solve"); });
 		check(1, "solved and frozen", () -> phase() == Phase.COUNTDOWN && CubeGame.get().data().cube().isSolved());
 		check(215, "match starts in the arena", () -> phase() == Phase.MATCH && Arrays.stream(p).allMatch(q -> q.getY() == 201 && q.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && q.getHealth() == 20 && q.getFoodData().getFoodLevel() == 20 && q.level().getBlockState(q.blockPosition().below()).is(Blocks.GOLD_BLOCK)));
-		check(1, "arena walls", () -> is(new BlockPos(1030, 202, 1000), Blocks.BEDROCK) && is(new BlockPos(1030, 208, 1000), Blocks.BARRIER) && level.getGameRules().get(GameRules.PVP));
+		check(1, "arena walls", () -> is(new BlockPos(1032, 199, 1000), Blocks.BEDROCK) && is(new BlockPos(1030, 210, 1000), Blocks.BARRIER) && is(new BlockPos(1000, 201, 1000), Blocks.GOLD_BLOCK) && is(new BlockPos(1000, 218, 1000), Blocks.CONCRETE.yellow()) && com.rubikcube.event.Protection.isProtected(level, new BlockPos(1030, 202, 1000)) && level.getGameRules().get(GameRules.PVP));
 		check(1, "grace period", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() == 20; });
 		check(100, "damage counts after grace", () -> { loaded(); hurt(p[0], 4); return p[0].getHealth() < 20; });
 		at(1, "first death", () -> cmd("kill " + p[0].getUUID()));
@@ -211,7 +211,8 @@ public class RubikGameTest {
 		check(300, "home after the timed match", () -> phase() == Phase.FINISHED && Arrays.stream(p).allMatch(q -> Math.abs(q.getX() - o.getX()) < 6) && level.getWorldBorder().getSize() > 1000000);
 		at(1, "save", () -> server.getDataStorage().saveAndJoin());
 		at(1, "remove", () -> cmd("rubikcube remove"));
-		check(1, "all removed", () -> count(Blocks.CONCRETE.black()) == 0 && is(button(), Blocks.AIR) && is(new BlockPos(1030, 202, 1000), Blocks.AIR));
+		check(1, "all removed", () -> count(Blocks.CONCRETE.black()) == 0 && is(button(), Blocks.AIR));
+		check(300, "arena is taken down", () -> { int n = 0; for (BlockPos q : BlockPos.betweenClosed(950, 180, 950, 1050, 236, 1050)) if (!level.getBlockState(q).isAir()) n++; RubikCubeMod.LOGGER.info("RCTEST STATE blocks left {}", n); return n == 0; });
 		clock += 5;
 		helper.runAfterDelay(clock, () -> {
 			RubikCubeMod.LOGGER.info("RCTEST DONE failures={}", failures);
