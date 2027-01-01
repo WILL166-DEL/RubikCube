@@ -60,7 +60,7 @@ public final class ModConfig {
 	public int arenaX = 1000;
 	public int arenaY = 200;
 	public int arenaZ = 1000;
-	/** Half the arena's width, 16 to 40. */
+	/** Half the width of the fighting floor, 24 to 40. Walls, stands and towers add 17 blocks on each side. */
 	public int arenaRadius = 30;
 	/** Hand everyone a basic kit on top of what they carry. */
 	public boolean starterKit = false;
@@ -135,7 +135,7 @@ public final class ModConfig {
 		borderEndRadius = Math.clamp(borderEndRadius, 0.5, 15);
 		borderDamage = Math.clamp(borderDamage, 0, 100);
 		countdownSeconds = Math.clamp(countdownSeconds, 5, 60);
-		arenaRadius = Math.clamp(arenaRadius, 16, 40);
+		arenaRadius = Math.clamp(arenaRadius, 24, 40);
 		graceSeconds = Math.clamp(graceSeconds, 0, 60);
 		disconnectSeconds = Math.clamp(disconnectSeconds, 0, 600);
 		soloSeconds = Math.clamp(soloSeconds, 1, 600);

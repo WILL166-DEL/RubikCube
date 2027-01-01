@@ -32,6 +32,7 @@
 	"rubikcube.border.subtitle": "Move to the center",
 	"rubikcube.border.chat": "The border is closing in. Stay inside it or take damage!",
 	"rubikcube.border.outside": "You are outside the border! Get to the center!",
+	"rubikcube.arena.building": "Finishing the arena...",
 	"rubikcube.countdown": "Deathmatch in %s...",
 	"rubikcube.match.grace": "The fight starts in %s...",
 	"rubikcube.match.fight": "FIGHT!",
